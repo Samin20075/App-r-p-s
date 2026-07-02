@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rock Paper Scissors</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Architects+Daughter&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --board: #1f3d2f;
+    --board-dark: #173023;
+    --chalk: #f2ede1;
+    --chalk-dim: #cfd3c4;
+    --chalk-yellow: #e9c568;
+    --chalk-pink: #e2727a;
+    --chalk-blue: #7fb3d5;
+    --chalk-mint: #8fd9ac;
+    --frame: #6b4b34;
+    --frame-dark: #4a3323;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at center, #2a2a2a 0%, #141414 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    font-family: 'Architects Daughter', cursive;
+  }
+
+  .frame {
+    background: linear-gradient(160deg, var(--frame), var(--frame-dark));
+    padding: 18px;
+    border-radius: 14px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.6), inset 0 0 0 2px rgba(0,0,0,0.2);
+  }
+
+  .board {
+    background: var(--board);
+    background-image:
+      radial-gradient(rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 3px 3px;
+    border-radius: 6px;
+    width: min(92vw, 620px);
+    padding: 32px 28px 26px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .board::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 30% 0%, rgba(255,255,255,0.05), transparent 60%);
+    pointer-events: none;
+  }
+
+  h1 {
+    font-family: 'Caveat', cursive;
+    font-weight: 700;
+    color: var(--chalk);
+    text-align: center;
+    font-size: clamp(2.2rem, 7vw, 3.2rem);
+    margin: 0 0 2px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 1px rgba(242,237,225,0.4);
+  }
+
+  .underline {
+    display: block;
+    width: 220px;
+    max-width: 70%;
+    height: 14px;
+    margin: 0 auto 22px;
+  }
+
+  .scoreboard {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 18px;
+    padding: 0 6px;
+    color: var(--chalk-dim);
+  }
+
+  .score-block { text-align: center; flex: 1; }
+  .score-label {
+    font-family: 'Caveat', cursive;
+    font-size: 1.3rem;
+    color: var(--chalk-yellow);
+  }
+  .score-block.you .score-label { color: var(--chalk-mint); }
+  .score-block.cpu .score-label { color: var(--chalk-blue); }
+  .tally { min-height: 22px; }
+  .tally svg { height: 20px; }
+
+  .score-block.vs {
+    flex: 0 0 auto;
+    font-family: 'Caveat', cursive;
+    font-size: 1.6rem;
+    color: var(--chalk-dim);
+    opacity: 0.7;
+    padding: 0 10px;
+  }
+
+  .arena {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin: 8px 0 20px;
+    min-height: 150px;
+  }
+
+  .slot {
+    width: 130px;
+    height: 130px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .slot svg {
+    width: 100px;
+    height: 100px;
+    stroke: var(--chalk);
+    fill: none;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 1px rgba(242,237,225,0.3));
+  }
+
+  .slot.you svg { stroke: var(--chalk-mint); }
+  .slot.cpu svg { stroke: var(--chalk-blue); }
+
+  .slot .placeholder {
+    font-family: 'Caveat', cursive;
+    color: var(--chalk-dim);
+    font-size: 1.3rem;
+    opacity: 0.55;
+  }
+
+  .vs-word {
+    font-family: 'Caveat', cursive;
+    color: var(--chalk-dim);
+    font-size: 2rem;
+    opacity: 0.6;
+  }
+
+  .shake svg { animation: shake 0.55s ease-in-out; }
+  @keyframes shake {
+    0%, 100% { transform: rotate(0deg) translateY(0); }
+    20% { transform: rotate(-8deg) translateY(-4px); }
+    40% { transform: rotate(8deg) translateY(0); }
+    60% { transform: rotate(-8deg) translateY(-4px); }
+    80% { transform: rotate(8deg) translateY(0); }
+  }
+
+  .pop { animation: pop 0.35s ease-out; }
+  @keyframes pop {
+    0% { transform: scale(0.4) rotate(-12deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .result {
+    text-align: center;
+    min-height: 54px;
+    margin-bottom: 18px;
+  }
+
+  .result .stamp {
+    display: inline-block;
+    font-family: 'Caveat', cursive;
+    font-weight: 700;
+    font-size: clamp(1.6rem, 6vw, 2.3rem);
+    padding: 4px 18px;
+    border: 4px solid currentColor;
+    border-radius: 10px;
+    transform: rotate(-4deg);
+    opacity: 0;
+  }
+
+  .result .stamp.show {
+    animation: stamp-in 0.4s ease-out forwards;
+  }
+
+  @keyframes stamp-in {
+    0% { transform: rotate(-4deg) scale(1.6); opacity: 0; }
+    60% { transform: rotate(-4deg) scale(0.92); opacity: 1; }
+    100% { transform: rotate(-4deg) scale(1); opacity: 1; }
+  }
+
+  .stamp.win { color: var(--chalk-mint); }
+  .stamp.lose { color: var(--chalk-pink); }
+  .stamp.draw { color: var(--chalk-yellow); }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .choice-btn {
+    background: transparent;
+    border: 2.5px dashed rgba(242,237,225,0.35);
+    border-radius: 50%;
+    width: 84px;
+    height: 84px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .choice-btn svg {
+    width: 48px;
+    height: 48px;
+    stroke: var(--chalk);
+    fill: none;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .choice-btn:hover,
+  .choice-btn:focus-visible {
+    border-color: var(--chalk-yellow);
+    background: rgba(233, 197, 104, 0.08);
+    transform: translateY(-3px) rotate(-2deg);
+    outline: none;
+  }
+
+  .choice-btn:active { transform: translateY(0) scale(0.94); }
+
+  .choice-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .footer-line {
+    text-align: center;
+    margin-top: 16px;
+    color: var(--chalk-dim);
+    font-family: 'Caveat', cursive;
+    font-size: 1.1rem;
+    opacity: 0.65;
+  }
+
+  .reset-link {
+    background: none;
+    border: none;
+    color: var(--chalk-yellow);
+    font-family: 'Caveat', cursive;
+    font-size: 1.15rem;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+    opacity: 0.85;
+  }
+  .reset-link:hover { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shake svg, .pop, .result .stamp.show { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="frame">
+  <div class="board">
+
+    <h1>Rock, Paper, Scissors</h1>
+    <svg class="underline" viewBox="0 0 220 14" xmlns="http://www.w3.org/2000/svg">
+      <path d="M4 8 Q 60 2, 110 7 T 216 6" stroke="#e9c568" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </svg>
+
+    <div class="scoreboard">
+      <div class="score-block you">
+        <div class="score-label">You</div>
+        <div class="tally" id="tallyYou"></div>
+      </div>
+      <div class="score-block vs">vs</div>
+      <div class="score-block cpu">
+        <div class="score-label">Computer</div>
+        <div class="tally" id="tallyCpu"></div>
+      </div>
+    </div>
+
+    <div class="arena">
+      <div class="slot you" id="slotYou"><span class="placeholder">you</span></div>
+      <div class="vs-word">✦</div>
+      <div class="slot cpu" id="slotCpu"><span class="placeholder">cpu</span></div>
+    </div>
+
+    <div class="result" id="resultArea"></div>
+
+    <div class="controls" id="controls">
+      <button class="choice-btn" data-choice="rock" aria-label="Play Rock">
+        <svg viewBox="0 0 60 60"><path d="M17 30 Q14 18 22 14 Q26 8 32 12 Q38 8 42 14 Q48 16 46 24 L48 32 Q49 44 40 48 L26 48 Q18 46 17 38 Z"/><path d="M22 26 Q24 22 28 22"/><path d="M30 24 Q32 20 36 21"/></svg>
+      </button>
+      <button class="choice-btn" data-choice="paper" aria-label="Play Paper">
+        <svg viewBox="0 0 60 60"><path d="M15 10 L38 10 L46 18 L46 50 L15 50 Z"/><path d="M38 10 L38 18 L46 18"/><path d="M21 24 L40 24"/><path d="M21 32 L40 32"/><path d="M21 40 L34 40"/></svg>
+      </button>
+      <button class="choice-btn" data-choice="scissors" aria-label="Play Scissors">
+        <svg viewBox="0 0 60 60"><circle cx="16" cy="16" r="6"/><circle cx="16" cy="42" r="6"/><path d="M20 20 L48 46"/><path d="M20 38 L48 12"/></svg>
+      </button>
+    </div>
+
+    <div class="footer-line">
+      Best of endless &nbsp;•&nbsp; <button class="reset-link" id="resetBtn">wipe the board</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  const icons = {
+    rock: `<svg viewBox="0 0 60 60"><path d="M17 30 Q14 18 22 14 Q26 8 32 12 Q38 8 42 14 Q48 16 46 24 L48 32 Q49 44 40 48 L26 48 Q18 46 17 38 Z"/><path d="M22 26 Q24 22 28 22"/><path d="M30 24 Q32 20 36 21"/></svg>`,
+    paper: `<svg viewBox="0 0 60 60"><path d="M15 10 L38 10 L46 18 L46 50 L15 50 Z"/><path d="M38 10 L38 18 L46 18"/><path d="M21 24 L40 24"/><path d="M21 32 L40 32"/><path d="M21 40 L34 40"/></svg>`,
+    scissors: `<svg viewBox="0 0 60 60"><circle cx="16" cy="16" r="6"/><circle cx="16" cy="42" r="6"/><path d="M20 20 L48 46"/><path d="M20 38 L48 12"/></svg>`
+  };
+
+  const beats = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+  const choices = ['rock', 'paper', 'scissors'];
+
+  let scoreYou = 0;
+  let scoreCpu = 0;
+  let playing = false;
+
+  const slotYou = document.getElementById('slotYou');
+  const slotCpu = document.getElementById('slotCpu');
+  const resultArea = document.getElementById('resultArea');
+  const controls = document.getElementById('controls');
+  const tallyYou = document.getElementById('tallyYou');
+  const tallyCpu = document.getElementById('tallyCpu');
+  const resetBtn = document.getElementById('resetBtn');
+
+  function tallyMarks(n) {
+    // hand-drawn tally group svg, groups of 5 with a diagonal strike
+    let marks = '';
+    const groups = Math.ceil(n / 5) || (n === 0 ? 0 : 1);
+    let remaining = n;
+    let svgParts = [];
+    let x = 0;
+    for (let g = 0; g < groups; g++) {
+      const count = Math.min(5, remaining);
+      for (let i = 0; i < count; i++) {
+        svgParts.push(`<line x1="${x}" y1="2" x2="${x}" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round" transform="rotate(${(i % 2 === 0 ? -4 : 4)} ${x} 10)"/>`);
+        x += 5;
+      }
+      if (count === 5) {
+        svgParts.push(`<line x1="${x - 24}" y1="16" x2="${x - 2}" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`);
+      }
+      x += 6;
+      remaining -= count;
+    }
+    const width = Math.max(x, 10);
+    return `<svg viewBox="0 0 ${width} 20" style="color:inherit" width="${width}" height="20">${svgParts.join('')}</svg>`;
+  }
+
+  function renderScores() {
+    tallyYou.innerHTML = tallyMarks(scoreYou);
+    tallyCpu.innerHTML = tallyMarks(scoreCpu);
+  }
+
+  function setSlot(el, choiceKey, animateClass) {
+    el.innerHTML = icons[choiceKey];
+    const svg = el.querySelector('svg');
+    if (svg) svg.parentElement.classList.add(animateClass);
+  }
+
+  function clearSlots() {
+    slotYou.className = 'slot you';
+    slotCpu.className = 'slot cpu';
+    slotYou.innerHTML = '<span class="placeholder">you</span>';
+    slotCpu.innerHTML = '<span class="placeholder">cpu</span>';
+  }
+
+  function play(userChoice) {
+    if (playing) return;
+    playing = true;
+    controls.querySelectorAll('button').forEach(b => b.disabled = true);
+
+    slotYou.className = 'slot you shake';
+    slotCpu.className = 'slot cpu shake';
+    slotYou.innerHTML = icons[userChoice];
+    slotCpu.innerHTML = icons[choices[Math.floor(Math.random() * 3)]];
+
+    resultArea.innerHTML = '';
+
+    setTimeout(() => {
+      const cpuChoice = choices[Math.floor(Math.random() * 3)];
+      slotYou.className = 'slot you pop';
+      slotCpu.className = 'slot cpu pop';
+      slotYou.innerHTML = icons[userChoice];
+      slotCpu.innerHTML = icons[cpuChoice];
+
+      let outcome, label;
+      if (userChoice === cpuChoice) {
+        outcome = 'draw'; label = "IT'S A DRAW";
+      } else if (beats[userChoice] === cpuChoice) {
+        outcome = 'win'; label = 'YOU WIN'; scoreYou++;
+      } else {
+        outcome = 'lose'; label = 'COMPUTER WINS'; scoreCpu++;
+      }
+
+      renderScores();
+      resultArea.innerHTML = `<span class="stamp ${outcome}">${label}</span>`;
+      requestAnimationFrame(() => {
+        resultArea.querySelector('.stamp').classList.add('show');
+      });
+
+      controls.querySelectorAll('button').forEach(b => b.disabled = false);
+      playing = false;
+    }, 550);
+  }
+
+  controls.addEventListener('click', (e) => {
+    const btn = e.target.closest('.choice-btn');
+    if (!btn) return;
+    play(btn.dataset.choice);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    scoreYou = 0;
+    scoreCpu = 0;
+    renderScores();
+    clearSlots();
+    resultArea.innerHTML = '';
+  });
+
+  renderScores();
+})();
+</script>
+
+</body>
+</html>
